@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full Memorial Map | DeclineAndFall.net</title>
+<meta name="description" content="Full-screen memorial map.">
+<meta property="og:title" content="Full Memorial Map | DeclineAndFall.net">
+<meta property="og:image" content="assets/vol1-cover.jpg">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+</head>
+<body class="map-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="nav-wrap">
+<a class="brand" href="index.html"><span class="t">Decline and Fall</span><span class="s">of the Native American Indian &middot; Eric D. Ausmus</span></a>
+<nav class="main" aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="book.html">The Book</a></li><li><a href="memorial.html">The Memorial</a></li><li><a href="map.html" aria-current="page">Full Map</a></li><li><a href="about.html">About the Author</a></li></ul></nav>
+</div></header>
+<main id="main">
+<h1 class="visually-hidden">Full Memorial Map</h1><div class="map-shell" data-memorial-map data-base="." data-open-param>
+  <div class="map" role="region" aria-label="Interactive memorial map. Use the panel to search and filter markers."></div>
+  <div class="map-panel">
+    <div class="hd"><h2 id="mp-title">Search &amp; Filter</h2><button type="button" class="panel-toggle" aria-expanded="true" aria-controls="mp-body">Hide</button></div>
+    <div class="bd" id="mp-body">
+      <label class="lbl" for="f-search">Find a name or surname</label>
+      <div class="search-wrap"><input id="f-search" type="search" placeholder="e.g. Parker, Fort Mims" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="f-results" aria-expanded="false">
+      <ul id="f-results" class="results" role="listbox" aria-label="Search results"></ul></div>
+      <label class="lbl" for="f-region">Region</label><select id="f-region"></select>
+      <label class="lbl" for="f-state">State</label><select id="f-state"></select>
+      <div class="quick" role="group" aria-label="Quick type selection"><button type="button" data-q="kill">Killings only</button><button type="button" data-q="all">All types</button><button type="button" data-q="none">None</button></div>
+      <fieldset class="types"></fieldset>
+      <p class="showing" aria-live="polite"></p>
+      <div class="cluster-key">Numbered circles group nearby markers; click one or zoom in to see individual icons.
+      <br><span style="background:#b8894a"></span>&lt;25 <span style="background:#8f4a2a;margin-left:.5rem"></span>25&ndash;149 <span style="background:#6b1e1e;margin-left:.5rem"></span>150+</div>
+    </div>
+  </div>
+  <div class="map-status" role="status"></div>
+</div>
+</main>
+<footer class="site"><div class="container">
+<div>&copy; 2026 Eric D. Ausmus &middot; Published by DeclineAndFall.net</div>
+<div><a href="book.html#buy">Buy the book</a> &middot; <a href="memorial.html">The Memorial</a> &middot; <a href="memorial.html#corrections">Suggest a correction</a></div>
+</div></footer>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="js/memorial-map.js"></script>
+</body></html>

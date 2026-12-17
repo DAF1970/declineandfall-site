@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Frontier Memorial Map | DeclineAndFall.net</title>
+<meta name="description" content="An interactive memorial map of the American frontier.">
+<meta property="og:title" content="The Frontier Memorial Map | DeclineAndFall.net">
+<meta property="og:image" content="assets/vol1-cover.jpg">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="nav-wrap">
+<a class="brand" href="index.html"><span class="t">Decline and Fall</span><span class="s">of the Native American Indian &middot; Eric D. Ausmus</span></a>
+<nav class="main" aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="book.html">The Book</a></li><li><a href="memorial.html" aria-current="page">The Memorial</a></li><li><a href="map.html">Full Map</a></li><li><a href="about.html">About the Author</a></li></ul></nav>
+</div></header>
+<main id="main">
+<div class="container">
+<p class="eyebrow" style="margin-top:2rem">A living memorial</p>
+<h1>The Frontier Memorial Map</h1>
+<div class="memorial-intro" style="margin-bottom:1rem">This memorial maps 16,525 recorded incidents and places of the American frontier: killings, woundings, captives held for ransom, horse and cattle thefts, battles, forts, stage stations, trails and treaties. Each marker carries its story and, where known, its sources. Killings are shown first; use the panel to add other incident types, search for a name, or narrow to a state or region.</div>
+<div class="memorial-layout">
+  <aside aria-label="The book">
+    <a href="book.html"><img class="cover" src="assets/vol1-cover-400.jpg" width="400" height="600" alt="Cover of The Decline and Fall of the Native American Indian, Volume 1: The Road to Texas Before 1700"></a>
+    <div class="cap"><em>Volume 1: The Road to Texas Before 1700</em>. Markers from Volume 1 carry a <span class="tag">Volume 1</span> badge. <a href="book.html#buy">Buy the book</a> &middot; <a href="map.html">Open the full-screen map</a></div>
+  </aside>
+  <div class="map-shell" data-memorial-map data-base="." data-open-param data-cooperative>
+  <div class="map" role="region" aria-label="Interactive memorial map. Use the panel to search and filter markers."></div>
+  <div class="map-panel">
+    <div class="hd"><h2 id="mp-title">Search &amp; Filter</h2><button type="button" class="panel-toggle" aria-expanded="true" aria-controls="mp-body">Hide</button></div>
+    <div class="bd" id="mp-body">
+      <label class="lbl" for="f-search">Find a name or surname</label>
+      <div class="search-wrap"><input id="f-search" type="search" placeholder="e.g. Parker, Fort Mims" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="f-results" aria-expanded="false">
+      <ul id="f-results" class="results" role="listbox" aria-label="Search results"></ul></div>
+      <label class="lbl" for="f-region">Region</label><select id="f-region"></select>
+      <label class="lbl" for="f-state">State</label><select id="f-state"></select>
+      <div class="quick" role="group" aria-label="Quick type selection"><button type="button" data-q="kill">Killings only</button><button type="button" data-q="all">All types</button><button type="button" data-q="none">None</button></div>
+      <fieldset class="types"></fieldset>
+      <p class="showing" aria-live="polite"></p>
+      <div class="cluster-key">Numbered circles group nearby markers; click one or zoom in to see individual icons.
+      <br><span style="background:#b8894a"></span>&lt;25 <span style="background:#8f4a2a;margin-left:.5rem"></span>25&ndash;149 <span style="background:#6b1e1e;margin-left:.5rem"></span>150+</div>
+    </div>
+  </div>
+  <div class="map-status" role="status"></div>
+</div>
+</div>
+<section aria-labelledby="lg-h" class="narrow">
+  <h2 id="lg-h">Legend</h2>
+  <table class="legend-table"><caption class="note" style="caption-side:bottom;text-align:left;padding-top:.4rem">Counts include 41 markers from Volume 1.</caption><tbody><tr><td><img src="assets/icons/skull.png" alt=""></td><td>Killing</td><td style="text-align:right">8,950</td></tr><tr><td><img src="assets/icons/cross.png" alt=""></td><td>Wounding</td><td style="text-align:right">2,299</td></tr><tr><td><img src="assets/icons/dollar.png" alt=""></td><td>Captive held for ransom</td><td style="text-align:right">1,614</td></tr><tr><td><img src="assets/icons/horse.png" alt=""></td><td>Horse theft</td><td style="text-align:right">309</td></tr><tr><td><img src="assets/icons/cow.png" alt=""></td><td>Cattle theft</td><td style="text-align:right">405</td></tr><tr><td><img src="assets/icons/cannon.png" alt=""></td><td>Battle</td><td style="text-align:right">22</td></tr><tr><td><img src="assets/icons/house.png" alt=""></td><td>Small unwalled fort or temporary camp</td><td style="text-align:right">199</td></tr><tr><td><img src="assets/icons/fort.png" alt=""></td><td>Fort</td><td style="text-align:right">340</td></tr><tr><td><img src="assets/icons/envelope.png" alt=""></td><td>Stage station</td><td style="text-align:right">18</td></tr><tr><td><img src="assets/icons/peace.png" alt=""></td><td>Treaty</td><td style="text-align:right">45</td></tr><tr><td><img src="assets/icons/info.png" alt=""></td><td>Information</td><td style="text-align:right">1,048</td></tr><tr><td><img src="assets/icons/pin.png" alt=""></td><td>Waymarker</td><td style="text-align:right">865</td></tr><tr><td><img src="assets/icons/other.png" alt=""></td><td>Other / not yet classified</td><td style="text-align:right">324</td></tr><tr><td><span style="display:inline-block;width:22px;border-top:3px solid #7b3f8f"></span></td><td>Trails and routes</td><td style="text-align:right">87</td></tr></tbody></table>
+</section>
+<section id="corrections" class="narrow" aria-labelledby="fx-h">
+  <h2 id="fx-h">Suggestions &amp; Corrections</h2>
+  <p>A memorial is only as good as its record. If a name, date, place or story here is wrong, or if someone is missing, please say so and cite your source.</p>
+  <form class="fix-form" id="fix-form" novalidate>
+    <div><label for="fx-name">Your name</label><input id="fx-name" name="name" autocomplete="name"></div>
+    <div><label for="fx-email">Email <span class="note">(not published)</span></label><input id="fx-email" name="email" type="email" autocomplete="email"></div>
+    <div><label for="fx-kind">Type of suggestion</label><select id="fx-kind" name="kind"><option>Correction to an existing marker</option><option>New person or incident</option><option>Better location</option><option>Additional source</option><option>Other</option></select></div>
+    <div><label for="fx-marker">Marker name or ID <span class="note">(if any)</span></label><input id="fx-marker" name="marker"></div>
+    <div class="full"><label for="fx-details">Details</label><textarea id="fx-details" name="details" required></textarea></div>
+    <div class="full"><label for="fx-source">Source (book, newspaper, link)</label><input id="fx-source" name="source"></div>
+    <div class="full"><button class="btn btn-primary" type="submit">Send suggestion</button></div>
+    <p class="form-msg" id="fx-msg" role="status" hidden>Thank you. <strong>Preview only:</strong> this form is not yet connected to anything, so nothing was sent.</p>
+  </form>
+</section>
+</div>
+</main>
+<footer class="site"><div class="container">
+<div>&copy; 2026 Eric D. Ausmus &middot; Published by DeclineAndFall.net</div>
+<div><a href="book.html#buy">Buy the book</a> &middot; <a href="memorial.html">The Memorial</a> &middot; <a href="memorial.html#corrections">Suggest a correction</a></div>
+</div></footer>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="js/memorial-map.js"></script><script>
+(function(){var f=document.getElementById('fix-form');var m=new URLSearchParams(location.search).get('marker');
+if(m){document.getElementById('fx-marker').value='ID '+m;}
+f.addEventListener('submit',function(e){e.preventDefault();var d=document.getElementById('fx-details');
+if(!d.value.trim()){d.focus();d.setAttribute('aria-invalid','true');return;}d.removeAttribute('aria-invalid');
+var msg=document.getElementById('fx-msg');msg.hidden=false;msg.focus&&msg.focus();});})();
+</script>
+</body></html>
