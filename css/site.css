@@ -137,3 +137,87 @@ form.fix-form textarea{min-height:140px}
 .vol2-preview{display:grid;grid-template-columns:220px 1fr;gap:1.6rem;align-items:center}
 .vol2-cover{width:100%}
 @media (max-width:640px){.vol2-preview{grid-template-columns:1fr}.vol2-cover{max-width:220px;margin:0 auto}}
+
+/* ---- Memorial timeline playback ---- */
+.tl-launch{position:absolute;z-index:6;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.45rem;
+  font-family:var(--serif);font-size:.98rem;padding:.45rem .95rem;border-radius:999px;border:1px solid var(--oxblood-dark);
+  background:var(--oxblood);color:#fff8ea;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.25);letter-spacing:.02em;white-space:nowrap}
+.tl-launch:hover{background:var(--oxblood-dark)}
+.tl-launch[hidden]{display:none}
+.tl-launch-ico{font-size:.8rem}
+.tl-launch-yrs{font-size:.8rem;color:#f3e6c4;font-variant-numeric:tabular-nums}
+
+/* Timeline mode: the Search & Filter panel is hidden (and comes back unchanged on exit);
+   the map and a compact control strip below it share the shell as a column. */
+.tl-active .map-panel{display:none!important}
+.tl-active .map-status{display:none}
+.map-shell.tl-active{display:flex;flex-direction:column}
+.map-shell.tl-active > .map.maplibregl-map,.map-shell.tl-active > .map{position:relative!important;top:auto;left:auto;right:auto;bottom:auto;
+  flex:1 1 auto;width:100%!important;height:auto!important;min-height:0}
+.map-shell.tl-active > .tl-bar{position:relative;flex:0 0 auto}
+/* memorial page: let the shell grow by the strip's height so the map keeps its normal size */
+.memorial-layout .map-shell.tl-active{height:auto}
+.memorial-layout .map-shell.tl-active > .map{flex:0 0 auto;height:72vh!important;min-height:520px}
+
+.tl-bar{z-index:6;background:rgba(255,253,248,.98);border-top:1px solid var(--rule);
+  padding:.35rem .8rem .35rem;font-size:.88rem;line-height:1.25;color:var(--ink)}
+.tl-bar[hidden]{display:none}
+.tl-top{display:contents}
+.tl-main,.tl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .8rem}
+.tl-year-wrap{display:flex;align-items:baseline;gap:.4rem;order:1}
+.tl-kicker{font-variant:small-caps;letter-spacing:.14em;color:var(--gold);font-size:.78rem;line-height:1}
+.tl-year{font-size:2.5rem;font-weight:600;line-height:1;color:var(--oxblood);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.tl-counts{order:2;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.tl-count{font-size:1rem;white-space:nowrap}
+.tl-count strong{font-variant-numeric:tabular-nums;font-size:1.3rem}
+.tl-shown-lbl{color:var(--ink-soft)}
+.tl-break{display:flex;flex-wrap:wrap;gap:.1rem .6rem;color:var(--ink-soft);font-size:.82rem;font-variant-numeric:tabular-nums}
+.tl-bk{display:inline-flex;align-items:center;gap:.2rem}
+.tl-bk img{width:16px;height:16px}
+.tl-controls{order:3;flex:1 1 320px;display:flex;align-items:center;gap:.45rem;min-width:0}
+.tl-btn{font:inherit;font-size:.86rem;padding:.28rem .65rem;border:1px solid var(--oxblood);background:var(--oxblood);color:#fff8ea;border-radius:3px;cursor:pointer;white-space:nowrap;min-width:5.4rem}
+.tl-btn:hover{background:var(--oxblood-dark)}
+.tl-restart{background:#fff;color:var(--oxblood)}
+.tl-restart:hover{background:var(--paper-2)}
+.tl-scrub{flex:1;min-width:80px;accent-color:var(--oxblood);cursor:pointer;height:1.3rem}
+.tl-speed-lbl{font-size:.84rem;color:var(--ink-soft);white-space:nowrap}
+.tl-speed{font:inherit;font-size:.84rem;padding:.12rem .3rem;border:1px solid #b9a77f;border-radius:3px;background:#fff}
+.tl-exit{order:4;font:inherit;font-size:.84rem;padding:.28rem .6rem;border:1px solid var(--rule);background:#fff;border-radius:3px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.tl-exit:hover{background:var(--paper-2)}
+.tl-types{order:5;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .9rem}
+.tl-type{display:inline-flex;align-items:center;gap:.28rem;font-size:.84rem;cursor:pointer}
+.tl-type img{width:17px;height:17px}
+.tl-note{order:6;font-size:.76rem;color:var(--ink-soft);font-style:italic;margin-left:auto}
+
+/* browser fullscreen shows only the map element, so in that case the strip overlays the bottom edge as a slim bar */
+.map.maplibregl-map > .tl-bar,.map > .tl-bar{position:absolute;left:0;right:0;bottom:0;z-index:6;border-top:1px solid var(--rule);box-shadow:0 -3px 12px rgba(0,0,0,.15)}
+
+@media (max-width:860px){
+  .tl-launch{top:62px;bottom:auto;left:10px;transform:none;font-size:.9rem;padding:.4rem .8rem}
+  .memorial-layout .map-shell.tl-active > .map{height:72vh!important;min-height:520px}
+  .tl-bar{padding:.3rem .55rem .35rem;gap:.2rem .5rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .tl-year-wrap{grid-column:1;grid-row:1}
+  .tl-counts{grid-column:2;grid-row:1}
+  .tl-exit{grid-column:3;grid-row:1;margin-left:0;justify-self:end}
+  .tl-controls{grid-column:1/-1}
+  .tl-types{grid-column:1/-1}
+  .tl-note{grid-column:1/-1}
+  .tl-year{font-size:2.1rem}
+  .tl-count{font-size:.9rem}.tl-count strong{font-size:1.12rem}
+  /* let "N markers shown" wrap instead of running under the Exit timeline button */
+  .tl-count{white-space:normal;line-height:1.15}
+  .tl-counts{overflow:visible;padding-right:.15rem}
+  .tl-break{font-size:.76rem;gap:.05rem .45rem}
+  .tl-controls{flex:1 1 100%;order:5;flex-wrap:wrap;gap:.3rem}
+  .tl-scrub{flex:1 1 100%;order:5}
+  .tl-types{order:6}
+  .tl-note{order:7;margin-left:0}
+  .tl-btn{min-width:0;padding:.26rem .55rem}
+  .tl-types{gap:.1rem .6rem}
+  .tl-type{font-size:.8rem}
+  .tl-exit{font-size:.78rem;padding:.24rem .45rem;margin-left:auto}
+}
+@media (max-width:860px){
+  /* keep the mobile map tall enough that the strip below still leaves the whole country in view */
+  .memorial-layout .map-shell.tl-active > .map{height:64vh!important;min-height:400px}
+}
