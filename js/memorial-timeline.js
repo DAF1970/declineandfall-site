@@ -8,7 +8,16 @@
   var START = 1520, END = 1910, SPAN = END - START;
   var HOLD_SECONDS = 1.6;           // pause on the 1520 map before the years begin to advance
   var BASE_SECONDS = 80;          // length of a full run at 1x
-  var TL_CATS = ['killing', 'wounding', 'captive', 'horse_theft', 'cattle_theft', 'battle'];
+  var TL_CATS = ['killing', 'wounding', 'captive', 'horse_theft', 'cattle_theft'];
+  // Four visitor controls, matching the category timeline video. All checked by default.
+  var GROUPS = [
+    { key: 'killings', label: 'Killings', sources: ['killing'], color: '#8f2222' },
+    { key: 'woundings', label: 'Woundings', sources: ['wounding'], color: '#a6530c' },
+    { key: 'thefts', label: 'Thefts', sources: ['horse_theft', 'cattle_theft'], color: '#126d73' },
+    { key: 'abductions', label: 'Abductions', sources: ['captive'], color: '#71388f' }
+  ];
+  var GROUP_OF = {};
+  GROUPS.forEach(function (g) { g.sources.forEach(function (s) { GROUP_OF[s] = g.key; }); });
 
   function waitReady() {
     if (window.__memorialMap && root.getAttribute('data-ready') === '1') return init(window.__memorialMap);
@@ -16,16 +25,29 @@
   }
 
   function init(map) {
-    fetch(BASE + '/data/markers.json').then(function (r) { return r.json(); }).then(function (D) {
+    Promise.all([
+      fetch(BASE + '/data/markers.json').then(function (r) { return r.json(); }),
+      fetch(BASE + '/data/timeline-scope.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (res) {
+      var D = res[0];
       if (!D.y) return;
-      build(map, D);
+      build(map, D, res[1]);
     }).catch(function (e) { console.error('timeline data', e); });
   }
 
-  function build(map, D) {
+  function build(map, D, scope) {
     var CATS = D.cats, ALL = D.f, Y = D.y;
     var catIndex = {}; CATS.forEach(function (c, i) { catIndex[c[0]] = i; });
-    var enabled = {}; TL_CATS.forEach(function (k) { enabled[k] = (k === 'killing'); });
+    var groupOn = {}; GROUPS.forEach(function (g) { groupOn[g.key] = true; });
+    var enabled = {};
+    function syncEnabled() { TL_CATS.forEach(function (k) { enabled[k] = !!groupOn[GROUP_OF[k]]; }); }
+    syncEnabled();
+    var inScope = null;
+    if (scope && scope.bits && scope.n === ALL.length) {
+      var bin = atob(scope.bits);
+      inScope = new Uint8Array(ALL.length);
+      for (var bi = 0; bi < ALL.length; bi++) inScope[bi] = (bin.charCodeAt(bi >> 3) >> (bi & 7)) & 1;
+    }
 
     // ---- timeline features (built once) ----
     var feats = [], undated = {}, total = {};
@@ -34,6 +56,8 @@
       var r = ALL[i], c = CATS[r[3]];
       if (TL_CATS.indexOf(c[0]) < 0) continue;
       total[c[0]]++;
+      // Same set as the category timeline video: dated 1520-1910, contiguous US and its coast, not Mexico.
+      if (inScope && !inScope[i]) { undated[c[0]]++; continue; }
       var y = Y[i];
       if (!y) { undated[c[0]]++; continue; }
       if (y < START || y > END) { undated[c[0]]++; continue; } // dated before the timeline begins (1513-1517): kept in the data, not played or counted
@@ -48,16 +72,27 @@
     launch.innerHTML = '<span class="tl-launch-ico" aria-hidden="true">&#9654;</span> Play timeline <span class="tl-launch-yrs">1520&ndash;1910</span>';
     launch.setAttribute('aria-label', 'Play the memorial timeline from 1520 to 1910');
     var mapEl = root.querySelector('.map') || root;
-    mapEl.appendChild(launch);
+    var setup = document.createElement('div');
+    setup.className = 'tl-setup';
+    setup.appendChild(launch);
+    var pre = document.createElement('div');
+    pre.className = 'tl-pre';
+    pre.setAttribute('role', 'group');
+    pre.setAttribute('aria-label', 'Categories to show in the timeline');
+    pre.innerHTML = '<div class="tl-pre-lbl">Show</div>' + toggleHtml();
+    setup.appendChild(pre);
+    mapEl.appendChild(setup);
 
     var bar = document.createElement('div');
     bar.className = 'tl-bar'; bar.hidden = true;
     bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Timeline playback');
-    var toggles = TL_CATS.map(function (k) {
-      var c = CATS[catIndex[k]];
-      return '<label class="tl-type"><input type="checkbox" data-tl-cat="' + k + '"' + (enabled[k] ? ' checked' : '') + '>' +
-        '<img src="' + BASE + '/assets/icons/' + c[2] + '" alt=""><span>' + (k === 'killing' ? 'Deaths' : c[1].replace(' held for ransom', '')) + '</span></label>';
-    }).join('');
+    function toggleHtml() {
+      return GROUPS.map(function (g) {
+        return '<label class="tl-type"><input type="checkbox" data-tl-group="' + g.key + '"' + (groupOn[g.key] ? ' checked' : '') + '>' +
+          '<span class="tl-swatch" style="background:' + g.color + '" aria-hidden="true"></span><span>' + g.label + '</span></label>';
+      }).join('');
+    }
+    var toggles = toggleHtml();
     bar.innerHTML =
       '<div class="tl-top">' +
         '<div class="tl-year-wrap"><div class="tl-kicker">Year</div><div class="tl-year" aria-live="off">1520</div></div>' +
@@ -127,7 +162,7 @@
           }
         }
       }
-      if (active && window.__memorialClusters) window.__memorialClusters.setTimeline(feats, timelineOpen);
+      if (active && window.__memorialClusters) window.__memorialClusters.setTimeline(feats, timelineOpen, true);
       updateReadout(yr, cats);
     }
     function timelineOpen(p, ll) {
@@ -143,9 +178,11 @@
       }
       yearEl.textContent = yr;
       shownEl.textContent = shown.toLocaleString();
-      breakEl.innerHTML = cats.map(function (k) {
-        var c = CATS[catIndex[k]];
-        return '<span class="tl-bk"><img src="' + BASE + '/assets/icons/' + c[2] + '" alt="">' + counts[k].toLocaleString() + '</span>';
+      breakEl.innerHTML = GROUPS.map(function (g) {
+        var n = 0;
+        g.sources.forEach(function (s) { n += counts[s] || 0; });
+        return '<span class="tl-bk' + (groupOn[g.key] ? '' : ' tl-bk-off') + '"><span class="tl-swatch" style="background:' + g.color + '" aria-hidden="true"></span>' +
+          '<span class="tl-bk-lbl">' + g.label + '</span> <strong>' + n.toLocaleString() + '</strong></span>';
       }).join('');
       var fy = Math.min(END, yearAt(t));
       var sv = Math.round((fy - START) / SPAN * 1000);
@@ -223,7 +260,7 @@
       ['tl-halo', 'tl-points'].forEach(function (l) { map.setLayoutProperty(l, 'visibility', 'none'); });
       closePopups();
       root.classList.add('tl-active');
-      bar.hidden = false; launch.hidden = true;
+      bar.hidden = false; setup.hidden = true;
       placeBar();
       map.resize();
       rebuildPacing(); updateNote();
@@ -242,7 +279,7 @@
       ['trails'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'visible'); });
       if (window.__memorialClusters) window.__memorialClusters.exitTimeline();
       root.classList.remove('tl-active');
-      bar.hidden = true; launch.hidden = false;
+      bar.hidden = true; setup.hidden = false;
       placeBar();
       map.resize();
       if (saved) map.easeTo({ center: saved.center, zoom: saved.zoom, bearing: saved.bearing, pitch: saved.pitch, padding: saved.padding, duration: 700 });
@@ -274,7 +311,8 @@
     function updateNote() {
       var n = 0, parts = [];
       TL_CATS.forEach(function (k) { if (enabled[k]) n += undated[k]; });
-      noteEl.textContent = 'Undated entries are not shown on the timeline' + (n ? ' (' + n.toLocaleString() + ' of the selected types have no usable year or fall outside 1520\u20131910).' : '.');
+      noteEl.textContent = 'The timeline counts current markers dated 1520\u20131910, in the contiguous United States or along its coast.' +
+        (n ? ' ' + n.toLocaleString() + ' markers of the selected categories are undated, outside those years, or outside that area, and stay on the normal map.' : '');
     }
 
     // ---- events ----
@@ -290,13 +328,20 @@
       applyTimelineFilter(true);
       if (!playing) setPlayLabel();
     });
-    bar.querySelectorAll('[data-tl-cat]').forEach(function (cb) {
-      cb.addEventListener('change', function () {
-        enabled[cb.getAttribute('data-tl-cat')] = cb.checked;
-        var fy = yearAt(t);
-        rebuildPacing(); t = tAtYear(fy);
-        updateNote(); applyTimelineFilter(true);
-      });
+    function setGroup(key, on) {
+      groupOn[key] = on;
+      syncEnabled();
+      document.querySelectorAll('[data-tl-group="' + key + '"]').forEach(function (cb) { cb.checked = on; });
+      if (!active) return;
+      var fy = yearAt(t);
+      rebuildPacing(); t = tAtYear(fy);
+      updateNote(); applyTimelineFilter(true);
+    }
+    setup.querySelectorAll('[data-tl-group]').forEach(function (cb) {
+      cb.addEventListener('change', function () { setGroup(cb.getAttribute('data-tl-group'), cb.checked); });
+    });
+    bar.querySelectorAll('[data-tl-group]').forEach(function (cb) {
+      cb.addEventListener('change', function () { setGroup(cb.getAttribute('data-tl-group'), cb.checked); });
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && active) exit(); });
     var rzTimer = null, lastSize = '';
@@ -330,7 +375,7 @@
 
     // debug/testing hook
     window.__memorialTimeline = {
-      state: function () { return { active: active, playing: playing, t: t, year: currentYear(), speed: speed }; },
+      state: function () { return { active: active, playing: playing, t: t, year: currentYear(), speed: speed, groups: Object.assign({}, groupOn), features: feats.length }; },
       seekYear: function (y) { t = tAtYear(y); applyTimelineFilter(true); },
       pause: pause, play: play, enter: enter, exit: exit
     };

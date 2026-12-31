@@ -247,3 +247,64 @@ form.fix-form textarea{min-height:140px}
 .mc-keyboard-start[hidden]{display:none!important}
 .mc-overlay .mc-keyboard-item{width:24px;height:24px;overflow:hidden;color:transparent;font-size:0;border:0;background:transparent;pointer-events:none}
 .map .maplibregl-popup{z-index:3}
+
+/* Timeline category picker, shown before playback, and color-coded running totals. */
+.tl-setup{position:absolute;z-index:6;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.tl-setup[hidden]{display:none}
+.tl-setup .tl-launch{position:static;transform:none;pointer-events:auto}
+.tl-pre{pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.15rem .7rem;
+  background:rgba(255,253,248,.96);border:1px solid var(--rule);border-radius:6px;padding:.28rem .6rem;box-shadow:0 2px 8px rgba(0,0,0,.18);
+  font-size:.84rem;color:var(--ink);max-width:min(92vw,560px)}
+.tl-pre-lbl{font-variant:small-caps;letter-spacing:.12em;color:var(--gold);font-size:.78rem}
+.tl-swatch{display:inline-block;width:.78em;height:.78em;border-radius:50%;border:1px solid #f7eed8;box-shadow:0 0 0 1px rgba(18,13,9,.45);flex:0 0 auto}
+.tl-type{font-size:.9rem}
+.tl-bk{gap:.28rem}
+.tl-bk strong{color:var(--ink);font-variant-numeric:tabular-nums;font-size:1.05rem}
+.tl-bk-off{opacity:.38}
+.tl-bk-off strong{text-decoration:line-through}
+.tl-year{font-size:3.15rem}
+.tl-shown-lbl{font-size:.86rem}
+.mc-overlay .mc-point.mc-tl-dot{border-radius:50%;border:1.5px solid #f7eed8;box-shadow:0 0 0 1px rgba(18,13,9,.5);filter:none}
+.mc-overlay .mc-point.mc-tl-dot.mc-current{box-shadow:0 0 0 1px rgba(18,13,9,.5),0 0 0 3px #f0bd42}
+@media (max-width:860px){
+  .tl-setup{top:62px;left:10px;transform:none;align-items:flex-start}
+  .tl-setup .tl-launch{font-size:.9rem;padding:.4rem .8rem}
+  .tl-pre{justify-content:flex-start;max-width:calc(100vw - 28px);font-size:.8rem;gap:.12rem .55rem}
+  .tl-year{font-size:2.45rem}
+  .tl-bk strong{font-size:.98rem}
+}
+@media (min-width:861px){
+  .tl-setup{left:332px;right:56px;transform:none}
+  .tl-pre{box-sizing:border-box;max-width:100%}
+}
+@media (min-width:861px) and (max-width:1000px){
+  .memorial-layout:has(.tl-setup){grid-template-columns:minmax(140px,160px) 1fr;gap:1rem}
+  .memorial-layout:has(.tl-setup) .map-panel{width:210px}
+  .memorial-layout .tl-setup{left:232px;right:46px}
+  .memorial-layout .tl-setup .tl-launch{white-space:normal;text-align:center;font-size:.85rem;padding:.4rem .5rem;gap:.25rem;max-width:100%;box-sizing:border-box}
+  .memorial-layout .tl-setup .tl-launch-yrs{display:none}
+  .memorial-layout .tl-pre{font-size:.76rem;padding:.25rem .35rem;gap:.1rem .35rem}
+  .memorial-layout .tl-pre .tl-type{font-size:.76rem}
+}
+
+/* Memorial video at the top of the memorial page. */
+.memorial-video{max-width:960px;margin:1.25rem auto 2rem}
+.memorial-video-frame{position:relative;width:100%;aspect-ratio:16/9;background:#0c0907;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.memorial-video-frame iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
+.memorial-video-next{text-align:center;margin:1rem 0 .9rem}
+.memorial-video-next .btn{max-width:100%;font-size:1.2rem;font-weight:600;padding:.8rem 1.6rem}
+.memorial-video-next p{margin:.55rem 0 0}
+.memorial-video-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1.4rem;list-style:none;padding:0;margin:0;font-size:.92rem}
+.memorial-video-legend li{display:inline-flex;align-items:center;gap:.35rem}
+.memorial-video .memorial-video-note{text-align:center;margin:.4rem 0 0;font-size:.88rem}
+@media (max-width:860px){
+  .memorial-video{margin-top:1rem}
+  .memorial-video-next .btn{display:block;width:100%;font-size:1.05rem;padding:.8rem .75rem}
+}
+
+/* Keep mobile timeline choices clear of the zoom and fullscreen controls. */
+@media (max-width:860px){
+  .tl-setup{left:10px;right:50px;align-items:flex-start}
+  .tl-pre{box-sizing:border-box;max-width:100%;display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:.2rem .65rem}
+  .tl-pre-lbl{display:none}
+}

@@ -43,6 +43,8 @@
     var ctx = canvas.getContext('2d');
     container.appendChild(overlay);
     var symbols = {}, lowHits = [], lowCache = null, hover = null, touchPointer = false;
+    // Same colors as the category timeline video (horse and cattle theft share the horse-theft teal).
+    var DOTS = { killing: '#8f2222', wounding: '#a6530c', captive: '#71388f', horse_theft: '#126d73', cattle_theft: '#126d73' };
     var keyboard = document.createElement('div');
     keyboard.className = 'mc-keyboard';
     overlay.appendChild(keyboard);
@@ -319,6 +321,24 @@
       var size = mobile() ? 26 : 28;
       var el = button('p' + it.p.id, 'mc-point' + (fanned ? ' mc-fanned' : '') + (currentYearItem(it) ? ' mc-current' : ''), used);
       var c = cats[it.p.c] || {};
+      var asDot = !!(timeline && timeline.dots);
+      el.classList.toggle('mc-tl-dot', asDot);
+      if (asDot) {
+        if (el._src !== 'dot:' + it.p.c) {
+          el.textContent = '';
+          el._src = 'dot:' + it.p.c;
+        }
+        el.style.background = DOTS[it.p.c] || color(it.p.c);
+        el.style.width = '12px';
+        el.style.height = '12px';
+        el.title = (it.p.n || '(unnamed)') + ' — ' + (c.label || '');
+        el.setAttribute('aria-label', el.title);
+        el.setAttribute('data-marker-id', it.p.id);
+        place(el, x, y);
+        el._action = function () { openItem(it, x, y); };
+        return el;
+      }
+      el.style.background = '';
       if (el._src !== it.p.c) {
         el.textContent = '';
         if (c.icon) {
@@ -522,7 +542,20 @@
         if (x < -24 || y < -24 || x > W + 24 || y > H + 24) continue;
         var sym = symbols[g.category];
         var w = sym ? sym.w * k : 16, h = sym ? sym.h * k : 16;
-        if (sym) {
+        if (timeline && timeline.dots) {
+          // Timeline playback: small color-coded dots, as in the category timeline video. Never large circles.
+          var dn = g.items.length;
+          var radius = 3.1 + (dn > 1 ? 1.05 * Math.log(Math.min(dn, 40)) : 0);
+          if (mobile()) radius *= 0.92;
+          var dcol = DOTS[g.category] || color(g.category);
+          ctx.beginPath(); ctx.arc(x, y, radius + 1.35, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(18,13,9,.5)'; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, radius + 0.85, 0, Math.PI * 2);
+          ctx.fillStyle = '#f7eed8'; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = dcol; ctx.fill();
+          w = h = (radius + 1.35) * 2;
+        } else if (sym) {
           var pad = sym.pad * k;
           ctx.drawImage(sym.canvas, x - w / 2 - pad, y - h / 2 - pad, w + 2 * pad, h + 2 * pad);
         } else {
@@ -880,13 +913,13 @@
     var api = {
       fitPopup: fitPopup,
       setNormal: function (features) { normal = features.map(prep); request(); },
-      setTimeline: function (features, open) {
+      setTimeline: function (features, open, dots) {
         var items = [], cur = {}, props = {};
         for (var i = 0; i < features.length; i++) {
           var f = features[i];
           if (f._on) { items.push(prep(f)); props[f.properties.id] = f.properties; if (f._cur) cur[f.properties.id] = true; }
         }
-        timeline = { items: items, cur: cur, props: props, open: open };
+        timeline = { items: items, cur: cur, props: props, open: open, dots: !!dots };
         request();
       },
       exitTimeline: function () { timeline = null; manual = null; pendingManual = null; pages = {}; request(); },
