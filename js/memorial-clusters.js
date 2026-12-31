@@ -1,4 +1,4 @@
-/* Shared screen-space clusters and spider fans for the memorial map and its timeline.
+/* Shared small category symbols and spider fans for the memorial map and its timeline.
    Display positions only: the stored coordinates in data/markers.json are never changed here. */
 (function () {
   'use strict';
@@ -36,7 +36,39 @@
     var svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('class', 'mc-lines'); svg.setAttribute('aria-hidden', 'true');
     overlay.appendChild(svg);
+    var canvas = document.createElement('canvas');
+    canvas.className = 'mc-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    overlay.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
     container.appendChild(overlay);
+    var symbols = {}, lowHits = [], lowCache = null, hover = null, touchPointer = false;
+    var keyboard = document.createElement('div');
+    keyboard.className = 'mc-keyboard';
+    overlay.appendChild(keyboard);
+
+    opts.cats.forEach(function (c) {
+      if (!c[2]) return;
+      var im = new Image();
+      im.onload = function () {
+        var pad = 4, d = 2;
+        var sp = document.createElement('canvas');
+        sp.width = (im.naturalWidth + pad * 2) * d;
+        sp.height = (im.naturalHeight + pad * 2) * d;
+        var sc = sp.getContext('2d');
+        sc.scale(d, d);
+        // A fine contour follows the symbol itself and separates it from the terrain.
+        sc.shadowColor = 'rgba(255,248,234,.95)';
+        sc.shadowBlur = 3 * d;
+        sc.drawImage(im, pad, pad);
+        sc.shadowColor = 'rgba(40,25,15,.55)';
+        sc.shadowBlur = 1.5 * d;
+        sc.drawImage(im, pad, pad);
+        symbols[c[0]] = { canvas: sp, w: im.naturalWidth, h: im.naturalHeight, pad: pad };
+        request();
+      };
+      im.src = opts.base + '/assets/icons/' + c[2];
+    });
 
     var normal = [], timeline = null, frame = null, lastRendered = [];
     var manual = null, pendingManual = null, pages = {};
@@ -296,9 +328,10 @@
         }
         el._src = it.p.c;
       }
-      var fs = fanned ? size : size;
-      el.style.width = fs + 'px'; el.style.height = fs + 'px';
-      el.style.borderColor = color(it.p.c);
+      var sym = symbols[it.p.c];
+      var factor = sym ? size / Math.max(28, sym.w, sym.h) : 1;
+      el.style.width = (sym ? sym.w * factor : size) + 'px';
+      el.style.height = (sym ? sym.h * factor : size) + 'px';
       el.title = (it.p.n || '(unnamed)') + ' — ' + (c.label || '');
       el.setAttribute('aria-label', el.title);
       el.setAttribute('data-marker-id', it.p.id);
@@ -344,11 +377,270 @@
       }
     }
 
+    function iconScale(z) {
+      if (z <= 3) return mobile() ? .46 : .6;
+      if (z < 6) {
+        var a = mobile() ? .46 : .6, b = mobile() ? .58 : .68;
+        return a + (b - a) * (z - 3) / 3;
+      }
+      if (z < 9) {
+        var c = mobile() ? .58 : .68;
+        return c + (.78 - c) * (z - 6) / 3;
+      }
+      return Math.min(1, .78 + .22 * (z - 9) / 4);
+    }
+
+    // Thin only markers that nearly cover one another. Separate categories remain visible,
+    // and every displayed symbol sits at the recorded location of one of its markers.
+    function lowGroups(source, z) {
+      var level = Math.floor(z * 2) / 2, small = mobile();
+      if (lowCache && lowCache.source === source && lowCache.level === level && lowCache.small === small) return lowCache.groups;
+      var levelScale = 512 * Math.pow(2, level);
+      var dist = (small ? 12 : 15) + Math.max(0, Math.min(6, (level - 3) * .65));
+      var bins = new Map(), groups = [], totals = {};
+      for (var i = 0; i < source.length; i++) {
+        var it = source[i];
+        var gx = Math.floor(it.x * levelScale / dist), gy = Math.floor(it.y * levelScale / dist);
+        var k = gx + ',' + gy;
+        totals[it.p.c] = (totals[it.p.c] || 0) + 1;
+        var g = bins.get(k);
+        if (!g) {
+          g = { items: [it], anchor: it, x: it.x, y: it.y, ll: it.ll, category: it.p.c, gx: gx, gy: gy };
+          bins.set(k, g); groups.push(g);
+        } else {
+          g.items.push(it);
+          if (it.p.c !== g.category) g.mixed = true;
+        }
+      }
+
+      // Mixed locations show one of the categories present. Rotate among the categories
+      // so less common incident types remain visible without covering the whole map.
+      var represented = {}, desired = {};
+      Object.keys(totals).forEach(function (c) { desired[c] = Math.sqrt(totals[c]); represented[c] = 0; });
+      groups.forEach(function (g) {
+        if (!g.mixed) { represented[g.category]++; return; }
+        g.counts = {}; g.anchors = {};
+        g.items.forEach(function (it) {
+          g.counts[it.p.c] = (g.counts[it.p.c] || 0) + 1;
+          if (!g.anchors[it.p.c]) g.anchors[it.p.c] = it;
+        });
+      });
+      var mixed = groups.filter(function (g) { return g.mixed; });
+      // Frequencies should reflect displayed area; initialize with a modest baseline.
+      var shown = {};
+      Object.keys(totals).forEach(function (c) { shown[c] = 0; });
+      function assign(g, c) {
+        var it = g.anchors[c];
+        g.category = c; g.anchor = it; g.x = it.x; g.y = it.y; g.ll = it.ll;
+      }
+      mixed.forEach(function (g) {
+        var best = null, bestScore = -1;
+        Object.keys(g.counts).forEach(function (c) {
+          var h = Math.sin(g.gx * 127.1 + g.gy * 311.7 + (cats[c] ? cats[c].index : 0) * 74.7) * 43758.5453;
+          var jitter = .65 + .7 * (h - Math.floor(h));
+          var score = Math.sqrt(g.counts[c] / g.items.length) * Math.pow(desired[c], .65) /
+            Math.pow(shown[c] + represented[c] * .35 + 1, .65) * jitter;
+          if (score > bestScore) { bestScore = score; best = c; }
+        });
+        assign(g, best); shown[best]++;
+      });
+      // Ensure every enabled category has at least one visible symbol.
+      Object.keys(totals).forEach(function (c) {
+        if (represented[c] || shown[c]) return;
+        var counts = {};
+        groups.forEach(function (g) { counts[g.category] = (counts[g.category] || 0) + 1; });
+        var candidate = mixed.find(function (g) { return g.counts[c] && counts[g.category] > 1; });
+        if (candidate) { shown[candidate.category]--; assign(candidate, c); shown[c]++; }
+      });
+
+      groups.sort(function (a, b) {
+        return (totals[b.category] - totals[a.category]) || (b.items.length - a.items.length);
+      });
+      lowCache = { source: source, level: level, small: small, groups: groups };
+      return groups;
+    }
+
+    function describe(g) {
+      var c = cats[g.category] || {};
+      if (g.items.length === 1) return (g.anchor.p.n || '(unnamed)') + ' — ' + (c.label || '');
+      var desc = c.label || g.category || '';
+      if (g.mixed) {
+        desc = Object.keys(g.counts).sort(function (a, b) { return g.counts[b] - g.counts[a]; })
+          .map(function (key) { return g.counts[key].toLocaleString() + ' ' + (cats[key] ? cats[key].label : key); }).join(', ');
+      }
+      return g.items.length.toLocaleString() + ' markers: ' + desc + '. Select to expand.';
+    }
+
+    function activateLow(g) {
+      if (g.items.length === 1) {
+        var opener = timeline ? timeline.open : opts.open;
+        var props = timeline && timeline.props[g.anchor.p.id] ? timeline.props[g.anchor.p.id] : g.anchor.p;
+        opener(props, g.ll.slice());
+      } else {
+        g.px = projection().point(g.x, g.y)[0];
+        g.py = projection().point(g.x, g.y)[1];
+        expand(g);
+      }
+    }
+
+    function clearLow() {
+      lowHits = [];
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      keyboard.replaceChildren();
+      if (hover) {
+        hover = null;
+        map.getCanvas().style.cursor = '';
+        map.getCanvas().removeAttribute('title');
+      }
+    }
+
+    function renderLow(source, pr, z, W, H) {
+      var started = performance.now();
+      var groups = lowGroups(source, z);
+      var dpr = Math.min(window.devicePixelRatio || 1, 3);
+      var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      Object.keys(elements).forEach(function (id) { elements[id].remove(); delete elements[id]; });
+      if (svg.firstChild) svg.replaceChildren();
+
+      var center = map.getCenter(), cm = merc([center.lng, center.lat]), cp = map.project(center);
+      var bearing = (map.getBearing() || 0) * Math.PI / 180;
+      var co = Math.cos(bearing), si = Math.sin(bearing), scale = pr.scale;
+      var k = iconScale(z), hits = [], rendered = [];
+      for (var i = 0; i < groups.length; i++) {
+        var g = groups[i], dx = g.x - cm[0];
+        if (dx > .5) dx -= 1; else if (dx < -.5) dx += 1;
+        dx *= scale;
+        var dy = (g.y - cm[1]) * scale;
+        var x = cp.x + dx * co - dy * si, y = cp.y + dx * si + dy * co;
+        if (x < -24 || y < -24 || x > W + 24 || y > H + 24) continue;
+        var sym = symbols[g.category];
+        var w = sym ? sym.w * k : 16, h = sym ? sym.h * k : 16;
+        if (sym) {
+          var pad = sym.pad * k;
+          ctx.drawImage(sym.canvas, x - w / 2 - pad, y - h / 2 - pad, w + 2 * pad, h + 2 * pad);
+        } else {
+          ctx.fillStyle = color(g.category);
+          ctx.fillRect(x - 5, y - 5, 10, 10);
+        }
+        var current = false;
+        if (timeline) {
+          for (var j = 0; j < g.items.length; j++) {
+            if (currentYearItem(g.items[j])) { current = true; break; }
+          }
+        }
+        if (current) {
+          ctx.fillStyle = '#f0bd42'; ctx.strokeStyle = '#4d3524'; ctx.lineWidth = .8;
+          ctx.beginPath();
+          ctx.moveTo(x, y - h / 2 - 5);
+          ctx.lineTo(x + 3, y - h / 2 - 2);
+          ctx.lineTo(x, y - h / 2 + 1);
+          ctx.lineTo(x - 3, y - h / 2 - 2);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        var hit = { g: g, x: x, y: y, w: w, h: h };
+        hits.push(hit);
+        rendered.push(hit);
+      }
+      lowHits = hits;
+      lastRendered = rendered.map(function (hit) {
+        var g = hit.g;
+        return { type: g.items.length === 1 ? 'point' : 'group', count: g.items.length,
+          ids: g.items.length === 1 ? [g.anchor.p.id] : undefined,
+          x: hit.x, y: hit.y, category: g.category, size: Math.max(hit.w, hit.h) };
+      });
+      keyboard.replaceChildren();
+      if (keyboardActive) buildKeyboard();
+      lastLowMs = performance.now() - started;
+    }
+
+    // Keep keyboard access without maintaining thousands of hidden marker buttons.
+    var keyboardActive = false, keyboardStart = document.createElement('button'), lastLowMs = 0;
+    keyboardStart.type = 'button';
+    keyboardStart.className = 'mc-keyboard-start';
+    keyboardStart.textContent = 'Browse visible memorial symbols';
+    overlay.insertBefore(keyboardStart, keyboard);
+    function buildKeyboard() {
+      keyboard.replaceChildren();
+      lowHits.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }).forEach(function (hit) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'mc-keyboard-item';
+        b.textContent = describe(hit.g);
+        place(b, hit.x, hit.y);
+        b.addEventListener('click', function (e) {
+          e.stopPropagation(); keyboardActive = false; keyboard.replaceChildren(); activateLow(hit.g);
+        });
+        keyboard.appendChild(b);
+      });
+    }
+    keyboardStart.addEventListener('click', function (e) {
+      e.stopPropagation(); keyboardActive = true; buildKeyboard();
+      if (keyboard.firstChild) keyboard.firstChild.focus({ preventScroll: true });
+    });
+    keyboard.addEventListener('focusout', function (e) {
+      if (!keyboard.contains(e.relatedTarget)) {
+        keyboardActive = false;
+        setTimeout(function () { if (!keyboardActive) keyboard.replaceChildren(); }, 0);
+      }
+    });
+
+    function hitTest(e, touch) {
+      if (!lowHits.length) return null;
+      var rect = container.getBoundingClientRect();
+      var x = e.clientX - rect.left, y = e.clientY - rect.top;
+      var best = null, score = Infinity;
+      for (var i = lowHits.length - 1; i >= 0; i--) {
+        var h = lowHits[i], dx = Math.abs(x - h.x), dy = Math.abs(y - h.y);
+        var rx = Math.max(h.w / 2 + 1, touch ? 12 : 8);
+        var ry = Math.max(h.h / 2 + 1, touch ? 12 : 8);
+        if (dx > rx || dy > ry) continue;
+        // Prefer the symbol whose center is closest to the pointer.
+        var d = Math.pow(dx / rx, 2) + Math.pow(dy / ry, 2);
+        if (d < score) { score = d; best = h; }
+      }
+      return best;
+    }
+    var mapCanvas = map.getCanvas();
+    mapCanvas.addEventListener('pointerdown', function (e) { touchPointer = e.pointerType === 'touch'; }, true);
+    container.addEventListener('click', function (e) {
+      if (e.target !== mapCanvas) return;
+      var h = hitTest(e, touchPointer && e.pointerType !== 'mouse');
+      if (!h) return;
+      e.stopPropagation(); e.preventDefault();
+      activateLow(h.g);
+    }, true);
+    container.addEventListener('dblclick', function (e) {
+      if (e.target === mapCanvas && hitTest(e, false)) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    mapCanvas.addEventListener('mousemove', function (e) {
+      var h = hitTest(e, false);
+      if (h) {
+        hover = h;
+        mapCanvas.style.cursor = 'pointer';
+        var title = describe(h.g);
+        if (mapCanvas.getAttribute('title') !== title) mapCanvas.setAttribute('title', title);
+      } else if (hover) {
+        hover = null; mapCanvas.style.cursor = ''; mapCanvas.removeAttribute('title');
+      }
+    });
+    mapCanvas.addEventListener('mouseleave', function () {
+      if (hover) { hover = null; mapCanvas.style.cursor = ''; mapCanvas.removeAttribute('title'); }
+    });
+
     function render() {
       var W = mapBox.clientWidth, H = mapBox.clientHeight;
       if (!W || !H) return;
       var pr = projection(), z = map.getZoom(), high = z >= FAN_ZOOM;
       var source = timeline ? timeline.items : normal;
+      keyboardStart.hidden = high;
+      if (!high) { renderLow(source, pr, z, W, H); return; }
+      if (lowHits.length || keyboard.firstChild) clearLow();
       var visible = [];
       var margin = high ? 80 : 100;
       for (var i = 0; i < source.length; i++) {
@@ -501,25 +793,6 @@
           return;
         }
 
-        var size = clusterSize(n);
-        var el = button('c' + g.id, 'mc-cluster' + (n >= 25 ? ' mc-large' : '') + (current ? ' mc-current' : ''), used);
-        el.style.width = size + 'px'; el.style.height = size + 'px';
-        el.style.fontSize = (mobile() ? (size < 30 ? 10 : 12) : (size < 36 ? 12 : 14)) + 'px';
-        var stops = [], acc = 0;
-        parts.forEach(function (c) {
-          var next = acc + counts[c] / n * 360;
-          stops.push(color(c) + ' ' + acc.toFixed(2) + 'deg ' + next.toFixed(2) + 'deg');
-          acc = next;
-        });
-        el.style.background = 'radial-gradient(circle closest-side, ' + color(dominant) + ' 0 70%, #fff8ea 71% 76%, transparent 77%), conic-gradient(' + stops.join(',') + ')';
-        el.textContent = label(n);
-        el.title = n.toLocaleString() + ' markers: ' + desc + '. Click to expand.';
-        el.setAttribute('aria-label', el.title);
-        el.setAttribute('data-count', n);
-        el.setAttribute('data-category', dominant);
-        place(el, x, y);
-        el._action = function () { expand(g); };
-        rendered.push({ type: 'cluster', count: n, x: x, y: y, category: dominant, size: size });
       });
 
       Object.keys(elements).forEach(function (id) {
@@ -548,14 +821,15 @@
     keys.forEach(function (k) {
       k.textContent = '';
       var intro = document.createElement('div');
-      intro.textContent = 'Numbered circles show how many markers are nearby. Larger circles contain more markers. Color shows the most common incident type; the outer ring shows the mix. Click a circle or zoom in to expand it. Close-up, overlapping markers fan out around their recorded location.';
+      intro.textContent = 'Each symbol shows the type of incident. When zoomed out, one small symbol may represent nearby incidents of the same type. Select a symbol or zoom in to separate them. Close-up, overlapping markers fan out around their recorded location.';
       k.appendChild(intro);
       opts.cats.forEach(function (c) {
         if (!c[2]) return;
         var item = document.createElement('span');
         item.className = 'mc-legend-item';
-        var sw = document.createElement('i'); sw.style.background = color(c[0]);
-        item.appendChild(sw); item.appendChild(document.createTextNode(c[1]));
+        var im = document.createElement('img');
+        im.src = opts.base + '/assets/icons/' + c[2]; im.alt = '';
+        item.appendChild(im); item.appendChild(document.createTextNode(c[1]));
         k.appendChild(item);
       });
     });
@@ -616,7 +890,7 @@
         request();
       },
       exitTimeline: function () { timeline = null; manual = null; pendingManual = null; pages = {}; request(); },
-      refresh: request, debug: function () { return { zoom: map.getZoom(), timeline: !!timeline, groups: lastRendered }; }
+      refresh: request, debug: function () { return { zoom: map.getZoom(), timeline: !!timeline, groups: lastRendered, lowRenderMs: lastLowMs }; }
     };
     window.__memorialClusters = api;
     request();
