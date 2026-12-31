@@ -127,7 +127,12 @@
           }
         }
       }
+      if (active && window.__memorialClusters) window.__memorialClusters.setTimeline(feats, timelineOpen);
       updateReadout(yr, cats);
+    }
+    function timelineOpen(p, ll) {
+      map.fire('tl-open', {});
+      openTlPopup(p, ll);
     }
     function updateReadout(yr, cats) {
       var counts = {}, shown = 0;
@@ -215,7 +220,7 @@
         map.on('mouseleave', 'tl-points', function () { map.getCanvas().style.cursor = ''; });
       }
       ['clusters', 'cluster-count', 'points', 'trails'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'none'); });
-      ['tl-halo', 'tl-points'].forEach(function (l) { map.setLayoutProperty(l, 'visibility', 'visible'); });
+      ['tl-halo', 'tl-points'].forEach(function (l) { map.setLayoutProperty(l, 'visibility', 'none'); });
       closePopups();
       root.classList.add('tl-active');
       bar.hidden = false; launch.hidden = true;
@@ -234,7 +239,8 @@
       pause(); active = false;
       closePopups();
       ['tl-halo', 'tl-points'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'none'); });
-      ['clusters', 'cluster-count', 'points', 'trails'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'visible'); });
+      ['trails'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'visible'); });
+      if (window.__memorialClusters) window.__memorialClusters.exitTimeline();
       root.classList.remove('tl-active');
       bar.hidden = true; launch.hidden = false;
       placeBar();
@@ -253,13 +259,15 @@
       closePopups();
       var head = '<div class="pop"><h3>' + esc(p.n || '(unnamed)') + '</h3><div class="kind">' + (cat[2] ? '<img src="' + BASE + '/assets/icons/' + cat[2] + '" alt="">' : '') +
         '<span>' + esc(cat[1]) + ' &middot; ' + esc(p.yr) + '</span>' + (p.v1 ? ' <span class="v1">Volume 1</span>' : '') + '</div>';
-      tlPopup = new maplibregl.Popup({ maxWidth: '380px', focusAfterOpen: false }).setLngLat(ll).setHTML(head + '<div class="story">Loading&hellip;</div></div>').addTo(map);
+      tlPopup = new maplibregl.Popup({ maxWidth: 'min(380px, calc(100vw - 32px))', focusAfterOpen: false }).setLngLat(ll).setHTML(head + '<div class="story">Loading&hellip;</div></div>').addTo(map);
+      if (window.__memorialClusters) window.__memorialClusters.fitPopup(tlPopup);
       var k = Math.floor(p.id / 200);
       if (!descCache[k]) descCache[k] = fetch(BASE + '/data/desc/' + k + '.json').then(function (r) { return r.json(); });
       descCache[k].then(function (d) {
         var dd = d[p.id] || { d: '', u: [] };
         var story = window.DOMPurify ? DOMPurify.sanitize(dd.d || '', { ADD_ATTR: ['target', 'rel'], FORBID_TAGS: ['style', 'form', 'input'], ALLOWED_URI_REGEXP: /^https?:/i }) : esc(dd.d || '');
         tlPopup.setHTML(head + '<div class="story">' + (story || '<em>No story recorded for this marker yet.</em>') + '</div></div>');
+        if (window.__memorialClusters) window.__memorialClusters.fitPopup(tlPopup);
       }).catch(function () {});
     }
 

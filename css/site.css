@@ -221,3 +221,24 @@ form.fix-form textarea{min-height:140px}
   /* keep the mobile map tall enough that the strip below still leaves the whole country in view */
   .memorial-layout .map-shell.tl-active > .map{height:64vh!important;min-height:400px}
 }
+
+/* Cluster bubbles and high-zoom fans */
+.mc-overlay{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.mc-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mc-lines line{stroke:#4d3524;stroke-width:1.3;stroke-opacity:.8}
+.mc-lines .mc-origin{fill:#4d1414;stroke:#fff8ea;stroke-width:1.5}
+.mc-overlay button{position:absolute;left:0;top:0;margin:0;padding:0;box-sizing:border-box;pointer-events:auto;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;border-radius:50%;font-family:var(--serif);line-height:1;touch-action:manipulation}
+.mc-overlay .mc-cluster{border:2px solid #fff8ea;color:#fff;font-weight:700;box-shadow:0 0 0 2px rgba(77,32,22,.65),0 3px 10px rgba(0,0,0,.42);text-shadow:0 1px 2px rgba(0,0,0,.65)}
+.mc-overlay .mc-large{box-shadow:0 0 0 3px rgba(255,248,234,.92),0 0 0 5px rgba(77,32,22,.65),0 4px 12px rgba(0,0,0,.45)}
+.mc-overlay .mc-point{border:2px solid;background:#fff8ea;box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:2}
+.mc-overlay .mc-point img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.mc-overlay .mc-pager{width:58px;height:28px;border-radius:14px;border:2px solid #fff8ea;color:#fff;font-size:11px;font-weight:700;z-index:3;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+.mc-overlay .mc-current{outline:3px solid #f0bd42;outline-offset:2px}
+.mc-overlay button:hover,.mc-overlay button:focus-visible{z-index:5;outline:3px solid #2a2119;outline-offset:2px}
+.cluster-key .mc-legend-item{display:inline-flex;align-items:center;width:auto;height:auto;border-radius:0;margin:.3rem .65rem 0 0;background:none}
+.cluster-key .mc-legend-item i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:.28rem}
+.memorial-shared-note{margin:0 0 1rem;padding:.7rem 1rem;border-left:4px solid var(--oxblood);background:var(--paper-2);line-height:1.5}
+.memorial-shared-note p{margin:0}
+@media (max-width:860px){.maplibregl-popup-content{max-height:46vh;padding:.7rem .8rem}.pop{overflow-wrap:anywhere}}
+@media (max-width:860px){.maplibregl-popup{max-width:calc(100% - 48px)!important}.maplibregl-popup-content{max-height:40vh}}

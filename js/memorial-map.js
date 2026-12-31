@@ -39,7 +39,7 @@
     if (rg && REGIONS[st] !== rg) return false;
     return true;
   }
-  var map;
+  var map, clusterView = null;
   function applyFilters() {
     var feats = [], counts = {};
     CATS.forEach(function (c) { counts[c[0]] = 0; });
@@ -52,7 +52,7 @@
     var lf = LINES.features.filter(function (f) { return passesPlace(f.properties.s); });
     counts.trail = lf.length;
     if (map && map.getSource('markers')) {
-      map.getSource('markers').setData({ type: 'FeatureCollection', features: feats });
+      clusterView.setNormal(feats);
       map.getSource('trails').setData({ type: 'FeatureCollection', features: active.trail ? lf : [] });
     }
     root.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = (counts[el.getAttribute('data-count')] || 0).toLocaleString(); });
@@ -142,13 +142,15 @@
     if (popup) popup.remove();
     var head = '<div class="pop"><h3>' + esc(p.n || '(unnamed)') + '</h3><div class="kind">' + (cat[2] ? '<img src="' + BASE + '/assets/icons/' + cat[2] + '" alt="">' : '') +
       '<span>' + esc(cat[1]) + ' &middot; ' + esc(STATE_NAMES[p.s] || p.s) + '</span>' + (p.v1 ? ' <span class="v1">Volume 1</span>' : '') + '</div>';
-    popup = new maplibregl.Popup({ maxWidth: '380px', focusAfterOpen: false }).setLngLat(ll).setHTML(head + '<div class="story">Loading&hellip;</div></div>').addTo(map);
+    popup = new maplibregl.Popup({ maxWidth: 'min(380px, calc(100vw - 32px))', focusAfterOpen: false }).setLngLat(ll).setHTML(head + '<div class="story">Loading&hellip;</div></div>').addTo(map);
+    if (window.__memorialClusters) window.__memorialClusters.fitPopup(popup);
     getDesc(p.id).then(function (d) {
       var story = window.DOMPurify ? DOMPurify.sanitize(d.d || '', { ADD_ATTR: ['target', 'rel'], FORBID_TAGS: ['style', 'form', 'input'], ALLOWED_URI_REGEXP: /^https?:/i }) : esc(d.d || '');
       var src = (d.u && d.u.length) ? '<div class="src"><strong>Sources</strong><ul>' + d.u.map(function (u) { return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(u.replace(/^https?:\/\//, '').slice(0, 70)) + '</a></li>'; }).join('') + '</ul></div>' : '';
       var fix = '<a class="fix" href="' + BASE + '/memorial.html?marker=' + p.id + '#corrections">Suggest a correction to this marker</a>';
       popup.setHTML(head + '<div class="story">' + (story || '<em>No story recorded for this marker yet.</em>') + '</div>' + src + fix + '</div>');
       var pc = popup.getElement() && popup.getElement().querySelector('.maplibregl-popup-content'); if (pc) pc.scrollTop = 0;
+      if (window.__memorialClusters) window.__memorialClusters.fitPopup(popup);
     }).catch(function () { popup.setHTML(head + '<div class="story"><em>Story could not be loaded.</em></div></div>'); });
   }
 
@@ -177,7 +179,7 @@
       Promise.all(loads).then(function () {
         map.addSource('trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'trails', type: 'line', source: 'trails', paint: { 'line-color': '#7b3f8f', 'line-width': 2.2, 'line-opacity': 0.8 } });
-        map.addSource('markers', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterMaxZoom: 9, clusterRadius: 48 });
+        map.addSource('markers', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'clusters', type: 'circle', source: 'markers', filter: ['has', 'point_count'],
           paint: { 'circle-color': ['step', ['get', 'point_count'], '#b8894a', 25, '#8f4a2a', 150, '#6b1e1e'],
                    'circle-radius': ['step', ['get', 'point_count'], 14, 25, 19, 150, 25, 600, 31],
@@ -197,6 +199,8 @@
           map.on('mouseenter', l, function () { map.getCanvas().style.cursor = 'pointer'; });
           map.on('mouseleave', l, function () { map.getCanvas().style.cursor = ''; });
         });
+        ['clusters', 'cluster-count', 'points'].forEach(function (l) { map.setLayoutProperty(l, 'visibility', 'none'); });
+        clusterView = window.MemorialClusters.create({ map: map, root: root, cats: CATS, base: BASE, open: openPopup });
         applyFilters(); status('');
         var m = new URLSearchParams(location.search).get('marker');
         if (m && root.hasAttribute('data-open-param')) { var r = ALL.find(function (x) { return String(x[0]) === m; }); if (r) { map.jumpTo({ center: [r[1], r[2]], zoom: 12 }); openPopup(featureFor(r).properties, [r[1], r[2]]); } }
